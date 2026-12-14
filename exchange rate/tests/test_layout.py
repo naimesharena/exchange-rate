@@ -15,7 +15,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-WORKFLOWS = REPO_ROOT / ".github" / "workflows"
+# The data/scripts are kept in the `exchange rate/` subdirectory, but GitHub
+# Actions only discovers workflow files at the repository root.
+WORKFLOWS = REPO_ROOT.parent / ".github" / "workflows"
 
 
 def _import(name: str):
