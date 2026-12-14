@@ -35,9 +35,10 @@ data/stock_history.csv               tidy Nasdaq history
 data/pdf/<YYYY>/<MM>/                archived source documents, one per date
 ```
 
-Nothing else is stored here: the three scripts under `scripts/` write these paths,
-the three workflows under `.github/workflows/` commit them, and `tests/` covers all
-of it.
+The scripts under `scripts/` write these paths, and `tests/` covers the fetchers.
+This project directory is `exchange rate/` within the repository; GitHub Actions
+workflow files live at the repository root under `.github/workflows/` and commit
+the updated CSVs, source documents, and Excel workbooks.
 
 ## SBI TT rate archive (automated, daily)
 
