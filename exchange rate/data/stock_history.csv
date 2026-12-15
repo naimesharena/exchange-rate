@@ -39078,3 +39078,15 @@ ADBE,2016-12-09,104.31,2616827,104.0,104.5,103.42,2026-12-13T15:42:13+00:00,work
 SNPS,2026-12-14,453.55,3038563,430.08,461.35,429.17,2026-12-15T02:59:45+00:00,https://api.nasdaq.com/api/quote/SNPS/historical
 SOXX,2026-12-14,129.36,38463740,133.41,136.815,129.25,2026-12-15T02:59:48+00:00,https://api.nasdaq.com/api/quote/SOXX/historical
 ADBE,2026-12-14,204.93,5186020,209.22,213.07,204.1,2026-12-15T03:00:00+00:00,https://api.nasdaq.com/api/quote/ADBE/historical
+GOOGL,2026-12-14,266.59,33533640,270.0,275.28,266.57,2026-12-15T03:48:46+00:00,https://api.nasdaq.com/api/quote/GOOGL/historical
+INTC,2026-12-14,51.86,88454240,54.24,55.2983,51.78,2026-12-15T03:48:50+00:00,https://api.nasdaq.com/api/quote/INTC/historical
+AMD,2026-12-14,408.5,22604140,417.72,438.98,407.78,2026-12-15T03:48:52+00:00,https://api.nasdaq.com/api/quote/AMD/historical
+MSFT,2026-12-14,428.19,27139950,441.0,443.05,427.95,2026-12-15T03:48:55+00:00,https://api.nasdaq.com/api/quote/MSFT/historical
+AVGO,2026-12-14,348.12,36493370,353.02,366.17,348.07,2026-12-15T03:48:57+00:00,https://api.nasdaq.com/api/quote/AVGO/historical
+NVDA,2026-12-14,123.62,213387700,127.31,129.67,123.54,2026-12-15T03:48:59+00:00,https://api.nasdaq.com/api/quote/NVDA/historical
+AAPL,2026-12-14,332.67,46800340,339.725,340.46,331.28,2026-12-15T03:49:01+00:00,https://api.nasdaq.com/api/quote/AAPL/historical
+QCOM,2026-12-14,148.35,8977276,155.07,155.7123,148.28,2026-12-15T03:49:03+00:00,https://api.nasdaq.com/api/quote/QCOM/historical
+MU,2026-12-14,739.65,42083410,765.255,806.34,738.27,2026-12-15T03:49:09+00:00,https://api.nasdaq.com/api/quote/MU/historical
+AMZN,2026-12-14,253.28,38399690,253.02,256.49,250.69,2026-12-15T03:49:11+00:00,https://api.nasdaq.com/api/quote/AMZN/historical
+META,2026-12-14,659.14,16390650,687.555,692.65,657.19,2026-12-15T03:49:14+00:00,https://api.nasdaq.com/api/quote/META/historical
+SNDK,2026-12-14,86.2,102262700,86.76,94.48,85.85,2026-12-15T03:49:16+00:00,https://api.nasdaq.com/api/quote/SNDK/historical
