@@ -2,9 +2,8 @@ name: SBI TT rate (daily)
 
 on:
   schedule:
-    # SBI's first card (10:30 IST) and an in-day revision (17:00 IST), weekdays.
-    - cron: "0 5 * * 1-5"
-    - cron: "30 11 * * 1-5"
+    # Temporary scheduler test: 12:15 IST (06:45 UTC), weekdays. Restore normal times after validation.
+    - cron: "45 6 * * 1-5"
   workflow_dispatch:
 
 permissions:

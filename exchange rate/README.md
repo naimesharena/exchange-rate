@@ -141,7 +141,7 @@ day is the one worth keeping as proof); every earlier date is preserved.
 
 ### How it runs
 
-`.github/workflows/sbi-tt-rate.yml` runs on GitHub Actions:
+`.github/workflows/sbi-tt-rate.yml` currently runs on weekdays at **12:15 IST (06:45 UTC)** as a temporary scheduler test. After validation, restore the production times:
 
 * **Weekdays 05:00 UTC (10:30 IST)** — SBI's first card of the day.
 * **Weekdays 11:30 UTC (17:00 IST)** — picks up a later in-day revision.
@@ -199,8 +199,7 @@ across every currency.
 
 ## RBI reference rate archive (automated, daily)
 
-`.github/workflows/rbi-reference-rate.yml` runs weekdays at 14:30 and 18:00 IST.
-It reads the official archive:
+`.github/workflows/rbi-reference-rate.yml` currently runs weekdays at **12:15 IST (06:45 UTC)** as a temporary scheduler test. After validation, restore its production schedule (15:00 IST). It reads the official archive:
 
 <https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx>
 
@@ -378,8 +377,7 @@ history. Its sheet starts 2016-12-12, which Nasdaq already covers.
 
 ### How it runs
 
-`.github/workflows/stock-history.yml` runs at **22:30 UTC** after the 16:00 ET
-close, with a **02:30 UTC** second chance, then:
+`.github/workflows/stock-history.yml` currently runs weekdays at **12:15 IST (06:45 UTC)** as a temporary scheduler test. After validation, restore the production schedule: **22:30 UTC** after the 16:00 ET close, with a **02:30 UTC** second chance. Each run then:
 
 1. runs the test suite,
 2. fetches the 15 tickers (a short catch-up window by default),
