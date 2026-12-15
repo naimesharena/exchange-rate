@@ -2,8 +2,8 @@ name: RBI reference rate (daily)
 
 on:
   schedule:
-    # Run after RBI's usual ~13:30 IST publication, on weekdays.
-    - cron: "30 9 * * 1-5"
+    # Temporary scheduler test: 12:15 IST (06:45 UTC), weekdays. Restore normal times after validation.
+    - cron: "45 6 * * 1-5"
   workflow_dispatch:
 
 permissions:
