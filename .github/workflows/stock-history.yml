@@ -2,8 +2,9 @@ name: US stock history (daily)
 
 on:
   schedule:
-    # Temporary scheduler test: 12:45 IST (07:15 UTC), weekdays. Restore normal times after validation.
-    - cron: "15 7 * * 1-5"
+    # Nasdaq close plus a second chance for a delayed close update.
+    - cron: "30 22 * * 1-5"
+    - cron: "30 2 * * 2-6"
   workflow_dispatch:
 
 permissions:
