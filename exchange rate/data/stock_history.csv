@@ -39105,3 +39105,12 @@ AMZN,2026-12-15,250.87,37438390,257.91,259.52,250.82,2026-12-16T02:57:48+00:00,h
 META,2026-12-15,657.72,11933220,674.65,678.4125,657.71,2026-12-16T02:57:51+00:00,https://api.nasdaq.com/api/quote/META/historical
 SNDK,2026-12-15,82.25,96883050,86.755,89.78,82.11,2026-12-16T02:57:53+00:00,https://api.nasdaq.com/api/quote/SNDK/historical
 ADBE,2026-12-15,198.12,7077605,202.45,203.9,197.16,2026-12-16T02:57:55+00:00,https://api.nasdaq.com/api/quote/ADBE/historical
+MSFT,2026-12-16,422.29,31136440,423.395,426.3,418.67,2026-12-17T02:42:28+00:00,https://api.nasdaq.com/api/quote/MSFT/historical
+AAPL,2026-12-16,326.57,55218730,326.58,328.5,323.2,2026-12-17T02:42:54+00:00,https://api.nasdaq.com/api/quote/AAPL/historical
+QCOM,2026-12-16,157.21,14605250,150.7,158.63,149.605,2026-12-17T02:43:04+00:00,https://api.nasdaq.com/api/quote/QCOM/historical
+SNPS,2026-12-16,451.12,1961135,455.89,459.3,443.81,2026-12-17T02:43:14+00:00,https://api.nasdaq.com/api/quote/SNPS/historical
+SOXX,2026-12-16,136.84,42151160,134.82,138.25,132.085,2026-12-17T02:43:23+00:00,https://api.nasdaq.com/api/quote/SOXX/historical
+MU,2026-12-16,801.79,43419370,788.435,811.11,777.7,2026-12-17T02:43:33+00:00,https://api.nasdaq.com/api/quote/MU/historical
+META,2026-12-16,677.91,13283340,668.9,681.31,661.551,2026-12-17T02:43:54+00:00,https://api.nasdaq.com/api/quote/META/historical
+SNDK,2026-12-16,92.01,106800000,86.905,92.57,86.85,2026-12-17T02:44:03+00:00,https://api.nasdaq.com/api/quote/SNDK/historical
+ADBE,2026-12-16,201.28,5299782,196.2,201.85,194.8901,2026-12-17T02:44:13+00:00,https://api.nasdaq.com/api/quote/ADBE/historical
