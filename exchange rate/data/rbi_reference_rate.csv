@@ -27713,3 +27713,10 @@ rate_date,currency,unit,rate,captured_utc,source_url,source
 2026-12-17,JPY,100,56.84,2026-12-17T16:53:06+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
 2026-12-17,RUB,1,1.1038,2026-12-17T16:53:06+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
 2026-12-17,USD,1,92.1442,2026-12-17T16:53:06+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,AED,1,25.1474,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,EUR,1,99.2022,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,GBP,1,118.3457,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,IDR,10000,50.1492,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,JPY,100,57.41,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,RUB,1,1.1079,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
+2026-12-18,USD,1,92.3659,2026-12-18T15:53:20+00:00,https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx,rbi
