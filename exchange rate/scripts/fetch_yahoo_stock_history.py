@@ -13,15 +13,22 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import io
 import os
+import re
 import sys
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
 import requests
 
-from fetch_stock_history import SHEET_COLUMNS, TICKERS, save_if_changed
+# Intentionally duplicated as a standalone source adapter: Yahoo history can
+# run and build its workbook without importing or depending on the Nasdaq fetcher.
+TICKERS = ["GOOGL", "INTC", "AMD", "MSFT", "AVGO", "NVDA", "AAPL",
+           "QCOM", "SNPS", "SOXX", "MU", "AMZN", "META", "SNDK", "ADBE"]
+SHEET_COLUMNS = ["Date", "Close/Last", "Volume", "Open", "High", "Low"]
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data" / "yahoo-stock-history"
@@ -34,6 +41,37 @@ API_URLS = (
 CSV_COLUMNS = ["ticker", "date", "close", "volume", "open", "high", "low",
                "captured_utc", "source_url"]
 EPOCH = dt.date(1970, 1, 1)
+FIXED_TIMESTAMP = dt.datetime(2026, 1, 1, 0, 0, 0)
+
+
+def save_if_changed(workbook, path: Path) -> bool:
+    """Save a deterministic workbook only when its bytes have changed."""
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    data = _pin_timestamps(buffer.getvalue())
+    if path.exists() and path.read_bytes() == data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return True
+
+
+def _pin_timestamps(data: bytes) -> bytes:
+    """Pin ZIP and document timestamps for reproducible XLSX output."""
+    stamp = FIXED_TIMESTAMP.strftime("%Y-%m-%dT%H:%M:%SZ").encode()
+    source = zipfile.ZipFile(io.BytesIO(data))
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            payload = source.read(item.filename)
+            if item.filename == "docProps/core.xml":
+                for tag in (b"created", b"modified"):
+                    payload = re.sub(
+                        rb"(<dcterms:" + tag + rb"[^>]*>)[^<]*(</dcterms:" + tag + rb">)",
+                        rb"\g<1>" + stamp + rb"\g<2>", payload)
+            item.date_time = FIXED_TIMESTAMP.timetuple()[:6]
+            target.writestr(item, payload)
+    return output.getvalue()
 
 
 def _iso_date(text: str) -> dt.date:
