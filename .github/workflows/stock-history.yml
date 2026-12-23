@@ -34,7 +34,12 @@ jobs:
       - name: Fetch Nasdaq prices and refresh workbook
         working-directory: exchange rate
         run: python scripts/fetch_stock_history.py --days 10
-      - name: Commit updated stock history and workbook
+      - name: Fetch Yahoo Finance full history and refresh parallel workbook
+        id: yahoo
+        continue-on-error: true
+        working-directory: exchange rate
+        run: python scripts/fetch_yahoo_stock_history.py
+      - name: Commit updated stock history and workbooks
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
@@ -42,6 +47,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "exchange rate/data/stock_history.csv" \
             "exchange rate/data/stock-history/US_Stock_History.xlsx"
+          if [ -f "exchange rate/data/yahoo_stock_history.csv" ]; then
+            git add -- "exchange rate/data/yahoo_stock_history.csv"
+          fi
+          if [ -f "exchange rate/data/yahoo-stock-history/US_Stock_History.xlsx" ]; then
+            git add -- "exchange rate/data/yahoo-stock-history/US_Stock_History.xlsx"
+          fi
           if git diff --cached --quiet; then
             echo "No stock-history changes to commit."
             exit 0
@@ -59,3 +70,8 @@ jobs:
             fi
             sleep $((attempt * 2))
           done
+      - name: Report Yahoo Finance partial failure
+        if: steps.yahoo.outcome == 'failure'
+        run: |
+          echo "Yahoo Finance fetch was partial or failed. Any successful ticker updates were committed; inspect this run's fetch log and rerun to retry failures." >&2
+          exit 1
