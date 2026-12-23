@@ -57,6 +57,13 @@ def test_rbi_workflow_commits_the_new_folder():
     assert "data/reference-rate" not in text
 
 
+def test_stock_workflow_runs_and_commits_yahoo_archive():
+    text = (WORKFLOWS / "stock-history.yml").read_text()
+    assert "fetch_yahoo_stock_history.py" in text
+    assert "data/yahoo_stock_history.csv" in text
+    assert "data/yahoo-stock-history/US_Stock_History.xlsx" in text
+
+
 # --------------------------------------------------------------------------- #
 # No workflow may still point at the retired names
 # --------------------------------------------------------------------------- #

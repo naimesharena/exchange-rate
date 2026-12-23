@@ -397,3 +397,29 @@ python scripts/fetch_stock_history.py --dry-run          # parse, write nothing
 python scripts/fetch_stock_history.py --rebuild          # rebuild Excel from the CSV
 python scripts/fetch_stock_history.py --tickers AMD NVDA --days 14
 ```
+
+### Parallel Yahoo Finance archive
+
+The same daily workflow also maintains a **separate Yahoo Finance archive** for the
+same 15 tickers. It does not replace or mix with Nasdaq history, so you can compare
+source series independently:
+
+| Path | What it is |
+| --- | --- |
+| `data/yahoo_stock_history.csv` | Tidy Yahoo history, keyed by ticker and trading date |
+| `data/yahoo-stock-history/US_Stock_History.xlsx` | Separate workbook, one ticker sheet plus `About`, in the same `Date | Close/Last | Volume | Open | High | Low` layout |
+
+On its first run, `scripts/fetch_yahoo_stock_history.py` requests all daily history
+Yahoo makes available for each ticker. Scheduled runs refresh the available history
+from each ticker's earliest stored date (including corrections/split adjustments),
+then rebuild the workbook. The price columns use Yahoo's split-adjusted OHLC values;
+`Adj Close` is intentionally not substituted for `Close/Last`, so dividends do not
+silently change the comparison basis. Source coverage and listing dates vary by
+symbol; "all history" means all rows Yahoo returns for that symbol.
+
+```bash
+python scripts/fetch_yahoo_stock_history.py             # full backfill or refresh all saved history
+python scripts/fetch_yahoo_stock_history.py --days 14    # faster recent-window refresh
+python scripts/fetch_yahoo_stock_history.py --from 2010-01-01
+python scripts/fetch_yahoo_stock_history.py --rebuild    # workbook from Yahoo CSV, no download
+```
