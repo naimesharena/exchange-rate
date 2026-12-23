@@ -1,0 +1,71 @@
+name: Yahoo Finance stock history (daily)
+
+on:
+  schedule:
+    # After the US close and its data has propagated; Tue-Sat UTC covers US weekdays.
+    - cron: "15 3 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yahoo-stock-history-${{ github.event.repository.default_branch }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r "exchange rate/scripts/requirements-dev.txt"
+      - name: Run tests
+        run: python -m pytest "exchange rate/tests" -q
+      - name: Fetch all Yahoo history and refresh parallel workbook
+        id: yahoo
+        continue-on-error: true
+        working-directory: exchange rate
+        run: python scripts/fetch_yahoo_stock_history.py
+      - name: Commit Yahoo history and workbook
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f "exchange rate/data/yahoo_stock_history.csv" ]; then
+            git add -- "exchange rate/data/yahoo_stock_history.csv"
+          fi
+          if [ -f "exchange rate/data/yahoo-stock-history/US_Stock_History.xlsx" ]; then
+            git add -- "exchange rate/data/yahoo-stock-history/US_Stock_History.xlsx"
+          fi
+          if git diff --cached --quiet; then
+            echo "No Yahoo history changes to commit."
+            exit 0
+          fi
+          git commit -m "Update Yahoo Finance stock history"
+          for attempt in 1 2 3; do
+            git fetch origin "$DEFAULT_BRANCH"
+            git rebase "origin/$DEFAULT_BRANCH"
+            if git push origin "HEAD:$DEFAULT_BRANCH"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Could not push Yahoo history after 3 attempts." >&2
+              exit 1
+            fi
+            sleep $((attempt * 2))
+          done
+      - name: Report Yahoo Finance partial failure
+        if: steps.yahoo.outcome == 'failure'
+        run: |
+          echo "Yahoo Finance fetch was partial or failed. Any successful ticker updates were committed; inspect this run's fetch log and rerun to retry failures." >&2
+          exit 1

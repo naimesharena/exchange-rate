@@ -400,9 +400,7 @@ python scripts/fetch_stock_history.py --tickers AMD NVDA --days 14
 
 ### Parallel Yahoo Finance archive
 
-The same daily workflow also maintains a **separate Yahoo Finance archive** for the
-same 15 tickers. It does not replace or mix with Nasdaq history, so you can compare
-source series independently:
+A separate `.github/workflows/yahoo-stock-history.yml` maintains a **parallel Yahoo Finance archive** for the same 15 tickers, independently of the Nasdaq fetch job. It is scheduled weekdays after the US close (03:15 UTC, Tuesday–Saturday) and can also be run manually. The two source archives remain separate, so you can compare series independently:
 
 | Path | What it is |
 | --- | --- |

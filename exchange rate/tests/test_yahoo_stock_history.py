@@ -9,6 +9,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import fetch_yahoo_stock_history as yahoo  # noqa: E402
+import fetch_stock_history as nasdaq  # noqa: E402
+
+
+def test_source_adapters_have_same_ticker_list_and_sheet_layout():
+    assert yahoo.TICKERS == nasdaq.TICKERS
+    assert yahoo.SHEET_COLUMNS == nasdaq.SHEET_COLUMNS
 
 
 def test_parse_yahoo_chart_to_shared_ohlcv_format():
@@ -85,6 +91,9 @@ def test_workbook_uses_nasdaq_sheet_columns_and_new_folder(tmp_path, monkeypatch
                          "captured_utc": "now", "source_url": "yahoo"})
     path = yahoo.build_workbook()
     assert path == out_dir / "US_Stock_History.xlsx"
+    original_bytes = path.read_bytes()
+    yahoo.build_workbook()
+    assert path.read_bytes() == original_bytes
     from openpyxl import load_workbook
     wb = load_workbook(path, read_only=True, data_only=True)
     assert wb.sheetnames == yahoo.TICKERS + ["About"]
