@@ -57,11 +57,16 @@ def test_rbi_workflow_commits_the_new_folder():
     assert "data/reference-rate" not in text
 
 
-def test_stock_workflow_runs_and_commits_yahoo_archive():
-    text = (WORKFLOWS / "stock-history.yml").read_text()
+def test_yahoo_workflow_runs_and_commits_separate_archive():
+    text = (WORKFLOWS / "yahoo-stock-history.yml").read_text()
     assert "fetch_yahoo_stock_history.py" in text
     assert "data/yahoo_stock_history.csv" in text
     assert "data/yahoo-stock-history/US_Stock_History.xlsx" in text
+
+
+def test_nasdaq_workflow_is_not_a_prerequisite_for_yahoo():
+    text = (WORKFLOWS / "stock-history.yml").read_text()
+    assert "fetch_yahoo_stock_history.py" not in text
 
 
 # --------------------------------------------------------------------------- #
@@ -82,7 +87,7 @@ def test_only_the_three_feeds_are_scheduled():
     scheduled = [p.name for p in WORKFLOWS.glob("*.yml")
                  if "cron:" in p.read_text()]
     assert sorted(scheduled) == ["rbi-reference-rate.yml", "sbi-tt-rate.yml",
-                                 "stock-history.yml"]
+                                 "stock-history.yml", "yahoo-stock-history.yml"]
 
 
 def test_no_temporary_workflows_remain():

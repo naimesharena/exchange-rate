@@ -2,8 +2,8 @@
 """Archive daily OHLCV history for the repository's tickers from Yahoo Finance.
 
 On the first run (when the Yahoo CSV does not exist), fetches all history Yahoo
-makes available for each symbol. Later runs refresh a rolling recent window,
-append new trading days, and rebuild a separate Excel workbook.
+makes available for each symbol. Later runs refresh all available history from
+each ticker's earliest stored date and rebuild a separate Excel workbook.
 
 Yahoo's chart endpoint returns split-adjusted OHLC prices in ``indicators.quote``;
 ``adjclose`` is deliberately not used so columns match the Nasdaq workbook.
@@ -210,7 +210,7 @@ def build_workbook(tickers: list[str] | None = None) -> Path:
         ["Tickers", ", ".join(tickers)],
         ["History", "All daily history made available by Yahoo Finance for each ticker"],
         ["Price basis", "Yahoo split-adjusted OHLC; Adj Close is not used"],
-        ["Updates", "Daily via .github/workflows/stock-history.yml"],
+        ["Updates", "Daily via .github/workflows/yahoo-stock-history.yml"],
         ["Rows", total],
         ["Note", "Ticker inception/listing history and source coverage vary; non-trading days have no row"],
     ]:
