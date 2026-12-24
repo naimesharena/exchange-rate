@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
@@ -17,39 +18,49 @@ def test_source_adapters_have_same_ticker_list_and_sheet_layout():
     assert yahoo.SHEET_COLUMNS == nasdaq.SHEET_COLUMNS
 
 
-def test_parse_yahoo_chart_to_shared_ohlcv_format():
-    payload = {"chart": {"result": [{
-        "timestamp": [1796947200, 1797033600],
-        "indicators": {"quote": [{
-            "open": [10.25, 11.0], "high": [12.0, 12.5],
-            "low": [9.75, 10.5], "close": [11.5, 12.0],
-            "volume": [123456, 234567],
-        }], "adjclose": [{"adjclose": [10.1, 10.7]}]},
-    }], "error": None}}
-    parsed = yahoo.parse_chart(payload)
-    assert len(parsed) == 2
-    assert parsed[0]["date"] == dt.datetime.fromtimestamp(
-        1796947200, tz=dt.timezone.utc).date()
-    assert parsed[0] == {
-        "date": dt.datetime.fromtimestamp(1796947200, tz=dt.timezone.utc).date(),
-        "open": 10.25, "high": 12.0, "low": 9.75,
-        "close": 11.5, "volume": 123456,
-    }
-    # The Yahoo adjusted close is intentionally ignored to match Nasdaq's OHLC basis.
-    assert parsed[0]["close"] != payload["chart"]["result"][0]["indicators"]["adjclose"][0]["adjclose"][0]
+def test_yfinance_fetch_uses_max_history_and_unadjusted_close(monkeypatch):
+    day = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+    rows = [{"Open": 10.25, "High": 12.0, "Low": 9.75,
+             "Close": 11.5, "Adj Close": 10.1, "Volume": 123456}]
+    frame = SimpleNamespace(empty=False, iterrows=lambda: iter([(day, rows[0])]))
+    calls = []
+    class FakeTicker:
+        def history(self, **kwargs):
+            calls.append(kwargs)
+            return frame
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda symbol: FakeTicker()))
+    parsed, source = yahoo.fetch_symbol("AMD", yahoo.EPOCH, dt.date(2026, 1, 2), attempts=1)
+    assert calls[0]["period"] == "max"
+    assert calls[0]["auto_adjust"] is False
+    assert calls[0]["interval"] == "1d"
+    assert parsed == [{"date": dt.date(2026, 1, 2), "open": 10.25,
+                       "high": 12.0, "low": 9.75, "close": 11.5,
+                       "volume": 123456}]
+    assert source == "https://finance.yahoo.com/quote/AMD/history/"
 
 
-def test_parse_chart_drops_null_closes_and_raises_chart_errors():
-    assert yahoo.parse_chart({"chart": {"result": [{
-        "timestamp": [1, 2], "indicators": {"quote": [{"close": [None, 5]}]},
-    }]}}) == [{"date": dt.datetime.fromtimestamp(2, tz=dt.timezone.utc).date(),
-             "close": 5.0, "open": None, "high": None, "low": None, "volume": None}]
+def test_yfinance_fetch_uses_requested_window_and_rejects_empty_data(monkeypatch):
+    day = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+    frame = SimpleNamespace(empty=False, iterrows=lambda: iter([
+        (day, {"Open": 10, "High": 12, "Low": 9, "Close": 11, "Volume": 50}),
+    ]))
+    calls = []
+    class FakeTicker:
+        def history(self, **kwargs):
+            calls.append(kwargs)
+            return frame
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda symbol: FakeTicker()))
+    yahoo.fetch_symbol("AMD", dt.date(2026, 1, 1), dt.date(2026, 1, 2), attempts=1)
+    assert calls[0]["start"] == "2026-01-01"
+    assert calls[0]["end"] == "2026-01-03"  # yfinance end is exclusive
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(
+        Ticker=lambda symbol: SimpleNamespace(history=lambda **kwargs: SimpleNamespace(empty=True))))
     try:
-        yahoo.parse_chart({"chart": {"error": {"code": "Not Found", "description": "bad symbol"}}})
-    except ValueError as exc:
-        assert "bad symbol" in str(exc)
+        yahoo.fetch_symbol("AMD", dt.date(2026, 1, 1), dt.date(2026, 1, 2), attempts=1)
+    except RuntimeError as exc:
+        assert "empty daily history" in str(exc)
     else:
-        raise AssertionError("Yahoo chart errors should be surfaced")
+        raise AssertionError("Empty Yahoo results should be reported as fetch failures")
 
 
 def test_csv_upserts_recent_rows_and_preserves_existing_history(tmp_path, monkeypatch):
