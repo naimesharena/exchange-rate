@@ -429,9 +429,11 @@ If you want just the workbook (no tidy CSV), `scripts/fetch_yahoo_stock_excel.py
 downloads Yahoo history and writes `data/yahoo-stock-history/US_Stock_History.xlsx`
 directly — one sheet per ticker plus `About`, in the identical
 `Date | Close/Last | Volume | Open | High | Low` layout as the Nasdaq workbook.
-`.github/workflows/yahoo-stock-excel.yml` runs it on demand (Actions → *Yahoo
-Finance Excel export (manual)* → Run workflow) and commits the workbook to the
-branch you dispatch it on:
+`.github/workflows/yahoo-stock-excel.yml` runs it whenever the workflow or the
+export script changes on the working branch, and commits the workbook back to that
+branch. If a run fails to fetch, the workflow commits
+`data/yahoo-stock-history/export.log` so the failing symbols and reasons are
+visible in the repo:
 
 ```bash
 python scripts/fetch_yahoo_stock_excel.py                       # all 15 tickers, full history

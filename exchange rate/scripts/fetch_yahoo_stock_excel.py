@@ -87,7 +87,9 @@ def main(argv: list[str] | None = None) -> int:
         print("Dry run: nothing written.")
         return 1 if failures else 0
 
-    path = write_workbook(tickers, history, args.out)
+    path = write_workbook(
+        tickers, history, args.out,
+        updates="On demand via .github/workflows/yahoo-stock-excel.yml")
     print(f"Workbook: {path}")
     if failures:
         print(f"Yahoo fetch was partial; failed symbols: {', '.join(failures)}", file=sys.stderr)

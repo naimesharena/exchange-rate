@@ -206,7 +206,8 @@ def _cell_volume(value: Any) -> int | None:
 
 def write_workbook(tickers: list[str],
                    history: dict[str, list[dict[str, Any]]],
-                   path: Path) -> Path:
+                   path: Path,
+                   updates: str = "Daily via .github/workflows/yahoo-stock-history.yml") -> Path:
     """Write the Yahoo workbook in the same layout as the Nasdaq archive.
 
     Rows may carry dates as ``date`` objects or ISO strings and prices as numbers
@@ -258,7 +259,7 @@ def write_workbook(tickers: list[str],
         ["Tickers", ", ".join(tickers)],
         ["History", "All daily history made available by Yahoo Finance for each ticker"],
         ["Price basis", "Yahoo split-adjusted OHLC; Adj Close is not used"],
-        ["Updates", "Daily via .github/workflows/yahoo-stock-history.yml"],
+        ["Updates", updates],
         ["Rows", total],
         ["Note", "Ticker inception/listing history and source coverage vary; non-trading days have no row"],
     ]:

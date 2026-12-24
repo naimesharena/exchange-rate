@@ -46,6 +46,7 @@ def test_export_matches_the_nasdaq_workbook_layout(tmp_path, monkeypatch):
     assert about["Tickers"] == "AMD, MSFT"
     assert about["Rows"] == 4
     assert "Yahoo" in about["Source"]
+    assert about["Updates"] == "On demand via .github/workflows/yahoo-stock-excel.yml"
     wb.close()
 
 
