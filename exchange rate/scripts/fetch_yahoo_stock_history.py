@@ -92,11 +92,14 @@ def fetch_symbol(symbol: str, start: dt.date, end: dt.date,
 
     url = HISTORY_PAGE_URL.format(symbol=symbol)
     errors: list[str] = []
+    # Price repair needs scipy + scikit-learn (the yfinance[repair] extra). It is a
+    # data-cleaning nicety, not a requirement, so fall back to no repair if those
+    # packages are unavailable rather than failing the whole archive.
+    options = {"interval": "1d", "auto_adjust": False, "actions": False,
+               "repair": True, "raise_errors": True, "timeout": 45}
     for attempt in range(1, attempts + 1):
         try:
             ticker = yf.Ticker(symbol)
-            options = {"interval": "1d", "auto_adjust": False, "actions": False,
-                       "repair": True, "raise_errors": True, "timeout": 45}
             if start == EPOCH:
                 frame = ticker.history(period="max", **options)
             else:
@@ -126,6 +129,13 @@ def fetch_symbol(symbol: str, start: dt.date, end: dt.date,
                 raise RuntimeError("Yahoo history had no valid OHLC rows in the requested date range")
             rows.sort(key=lambda row: row["date"])
             return rows, url
+        except ImportError as exc:
+            if options["repair"] and "repair" in str(exc).lower():
+                print(f"  warning: {symbol}: price repair is unavailable ({exc}); "
+                      "continuing without repair", file=sys.stderr)
+                options["repair"] = False
+                continue
+            errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
         except Exception as exc:  # yfinance surfaces several HTTP/client exception types
             errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
             if attempt < attempts:
