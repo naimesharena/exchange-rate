@@ -29,6 +29,7 @@ book-closing and comparison.
 data/SBI-TT-rate/<CCC>.xlsx          31 workbooks, one per currency
 data/RBI-reference-rate/<CCC>.xlsx    7 workbooks, one per currency
 data/stock-history/US_Stock_History.xlsx  one workbook, one sheet per ticker
+data/yahoo-stock-history/US_Stock_History.xlsx  Yahoo workbook, one sheet per ticker
 data/sbi_forex_card_rates.csv        tidy SBI history (source for the workbooks)
 data/rbi_reference_rate.csv          tidy RBI history
 data/stock_history.csv               tidy Nasdaq history
@@ -398,27 +399,37 @@ python scripts/fetch_stock_history.py --rebuild          # rebuild Excel from th
 python scripts/fetch_stock_history.py --tickers AMD NVDA --days 14
 ```
 
-### Parallel Yahoo Finance archive
+### Yahoo Finance stock history (automated, daily)
 
-A separate `.github/workflows/yahoo-stock-history.yml` maintains a **parallel Yahoo Finance archive** for the same 15 tickers, independently of the Nasdaq fetch job. It is scheduled weekdays after the US close (03:15 UTC, Tuesday–Saturday) and can also be run manually. The two source archives remain separate, so you can compare series independently:
+A **parallel Yahoo Finance archive** for the same 15 tickers is kept independently of
+the Nasdaq fetch job, so the two sources can be compared side by side.
+`.github/workflows/yahoo-stock-excel.yml` runs every weekday after the US close
+(**03:15 UTC, Tuesday–Saturday**), refreshes the history from Yahoo, and commits the
+workbook back to the default branch. It can also be run on demand.
 
 | Path | What it is |
 | --- | --- |
-| `data/yahoo_stock_history.csv` | Tidy Yahoo history, keyed by ticker and trading date |
-| `data/yahoo-stock-history/US_Stock_History.xlsx` | Separate workbook, one ticker sheet plus `About`, in the same `Date | Close/Last | Volume | Open | High | Low` layout |
+| `data/yahoo-stock-history/US_Stock_History.xlsx` | Workbook: one ticker sheet plus `About`, in the same `Date | Close/Last | Volume | Open | High | Low` layout as the Nasdaq workbook |
 
-On its first run, `scripts/fetch_yahoo_stock_history.py` uses the `yfinance` client
-(which handles Yahoo's session/cookie flow) to request all daily history Yahoo makes
-available for each ticker. Scheduled runs refresh the available history from each
-ticker's earliest stored date (including corrections/split adjustments), then rebuild
-the workbook. The price columns use Yahoo's split-adjusted OHLC values;
-`Adj Close` is intentionally not substituted for `Close/Last`, so dividends do not
-silently change the comparison basis. Source coverage and listing dates vary by
-symbol; "all history" means all rows Yahoo returns for that symbol.
+`scripts/fetch_yahoo_stock_excel.py` uses the `yfinance` client (which handles
+Yahoo's session/cookie flow) to request all daily history Yahoo makes available for
+each ticker, then writes the workbook directly — no intermediate CSV. The whole
+series is re-downloaded on every run, so later corrections and split adjustments
+flow through automatically, and the job only commits when the workbook actually
+changed. The price columns use Yahoo's split-adjusted OHLC values; `Adj Close` is
+intentionally not substituted for `Close/Last`, so dividends do not silently change
+the comparison basis. Source coverage and listing dates vary by symbol; "all
+history" means all rows Yahoo returns for that symbol.
+
+If a fetch fails, the workflow commits `data/yahoo-stock-history/export.log` so the
+failing symbols and reasons stay visible in the repo instead of being buried in the
+Actions log.
 
 ```bash
-python scripts/fetch_yahoo_stock_history.py             # full backfill or refresh all saved history
-python scripts/fetch_yahoo_stock_history.py --days 14    # faster recent-window refresh
-python scripts/fetch_yahoo_stock_history.py --from 2010-01-01
-python scripts/fetch_yahoo_stock_history.py --rebuild    # workbook from Yahoo CSV, no download
+python scripts/fetch_yahoo_stock_excel.py                       # all 15 tickers, full history
+python scripts/fetch_yahoo_stock_excel.py --tickers AMD,MSFT    # a subset
+python scripts/fetch_yahoo_stock_excel.py --days 30             # recent window only
+python scripts/fetch_yahoo_stock_excel.py --from 2010-01-01     # explicit earliest date
+python scripts/fetch_yahoo_stock_excel.py --dry-run             # fetch and report, write nothing
 ```
+

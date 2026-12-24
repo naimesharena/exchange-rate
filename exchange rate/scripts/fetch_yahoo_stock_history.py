@@ -92,11 +92,14 @@ def fetch_symbol(symbol: str, start: dt.date, end: dt.date,
 
     url = HISTORY_PAGE_URL.format(symbol=symbol)
     errors: list[str] = []
+    # Price repair needs scipy + scikit-learn (the yfinance[repair] extra). It is a
+    # data-cleaning nicety, not a requirement, so fall back to no repair if those
+    # packages are unavailable rather than failing the whole archive.
+    options = {"interval": "1d", "auto_adjust": False, "actions": False,
+               "repair": True, "raise_errors": True, "timeout": 45}
     for attempt in range(1, attempts + 1):
         try:
             ticker = yf.Ticker(symbol)
-            options = {"interval": "1d", "auto_adjust": False, "actions": False,
-                       "repair": True, "raise_errors": True, "timeout": 45}
             if start == EPOCH:
                 frame = ticker.history(period="max", **options)
             else:
@@ -126,6 +129,13 @@ def fetch_symbol(symbol: str, start: dt.date, end: dt.date,
                 raise RuntimeError("Yahoo history had no valid OHLC rows in the requested date range")
             rows.sort(key=lambda row: row["date"])
             return rows, url
+        except ImportError as exc:
+            if options["repair"] and "repair" in str(exc).lower():
+                print(f"  warning: {symbol}: price repair is unavailable ({exc}); "
+                      "continuing without repair", file=sys.stderr)
+                options["repair"] = False
+                continue
+            errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
         except Exception as exc:  # yfinance surfaces several HTTP/client exception types
             errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
             if attempt < attempts:
@@ -176,18 +186,37 @@ def update_csv(updates: dict[str, list[dict[str, Any]]], *,
     return changed
 
 
-def build_workbook(tickers: list[str] | None = None) -> Path:
+def _cell_date(value: Any) -> dt.date:
+    if isinstance(value, dt.date):
+        return value
+    return dt.date.fromisoformat(str(value)[:10])
+
+
+def _cell_number(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    return float(value)
+
+
+def _cell_volume(value: Any) -> int | None:
+    if value is None or value == "":
+        return None
+    return int(float(value))
+
+
+def write_workbook(tickers: list[str],
+                   history: dict[str, list[dict[str, Any]]],
+                   path: Path,
+                   updates: str = "Daily via .github/workflows/yahoo-stock-history.yml") -> Path:
+    """Write the Yahoo workbook in the same layout as the Nasdaq archive.
+
+    Rows may carry dates as ``date`` objects or ISO strings and prices as numbers
+    or strings, so both the CSV archive and freshly fetched rows can be written.
+    """
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    tickers = tickers or TICKERS
-    history: dict[str, list[dict[str, str]]] = {ticker: [] for ticker in tickers}
-    if CSV_PATH.exists():
-        with CSV_PATH.open(newline="", encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                if row["ticker"] in history:
-                    history[row["ticker"]].append(row)
     wb = Workbook()
     wb.remove(wb.active)
     bold = Font(bold=True)
@@ -195,14 +224,14 @@ def build_workbook(tickers: list[str] | None = None) -> Path:
     for ticker in tickers:
         ws = wb.create_sheet(ticker)
         ws.append(SHEET_COLUMNS)
-        for row in sorted(history[ticker], key=lambda item: item["date"]):
+        for row in sorted(history.get(ticker, []), key=lambda item: str(item["date"])):
             ws.append([
-                dt.date.fromisoformat(row["date"]),
-                float(row["close"]),
-                int(row["volume"]) if row["volume"] else None,
-                float(row["open"]) if row["open"] else None,
-                float(row["high"]) if row["high"] else None,
-                float(row["low"]) if row["low"] else None,
+                _cell_date(row["date"]),
+                _cell_number(row["close"]),
+                _cell_volume(row["volume"]),
+                _cell_number(row["open"]),
+                _cell_number(row["high"]),
+                _cell_number(row["low"]),
             ])
         for cell in ws[1]:
             cell.font = bold
@@ -230,7 +259,7 @@ def build_workbook(tickers: list[str] | None = None) -> Path:
         ["Tickers", ", ".join(tickers)],
         ["History", "All daily history made available by Yahoo Finance for each ticker"],
         ["Price basis", "Yahoo split-adjusted OHLC; Adj Close is not used"],
-        ["Updates", "Daily via .github/workflows/yahoo-stock-history.yml"],
+        ["Updates", updates],
         ["Rows", total],
         ["Note", "Ticker inception/listing history and source coverage vary; non-trading days have no row"],
     ]:
@@ -242,9 +271,21 @@ def build_workbook(tickers: list[str] | None = None) -> Path:
     for row in about.iter_rows():
         for cell in row:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    save_if_changed(wb, WORKBOOK_PATH)
-    return WORKBOOK_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    save_if_changed(wb, path)
+    return path
+
+
+def build_workbook(tickers: list[str] | None = None) -> Path:
+    """Rebuild the CSV-backed workbook (used by --rebuild and the daily job)."""
+    tickers = tickers or TICKERS
+    history: dict[str, list[dict[str, Any]]] = {ticker: [] for ticker in tickers}
+    if CSV_PATH.exists():
+        with CSV_PATH.open(newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                if row["ticker"] in history:
+                    history[row["ticker"]].append(row)
+    return write_workbook(tickers, history, WORKBOOK_PATH)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -112,3 +112,23 @@ def test_workbook_uses_nasdaq_sheet_columns_and_new_folder(tmp_path, monkeypatch
     assert [cell.value for cell in wb["AMD"][2]] == [
         dt.datetime(2026, 1, 2), 3, 30, 2.5, 3.5, 2.25]
     wb.close()
+
+
+def test_fetch_falls_back_to_no_repair_when_scipy_is_missing(monkeypatch):
+    day = dt.datetime(2026, 1, 2, tzinfo=dt.timezone.utc)
+    frame = SimpleNamespace(empty=False, iterrows=lambda: iter([
+        (day, {"Open": 10, "High": 12, "Low": 9, "Close": 11, "Volume": 50}),
+    ]))
+    calls = []
+
+    class FakeTicker:
+        def history(self, **kwargs):
+            calls.append(dict(kwargs))
+            if kwargs.get("repair"):
+                raise ImportError("Price repair (repair=True) requires scipy and scikit-learn.")
+            return frame
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=lambda symbol: FakeTicker()))
+    rows, _source = yahoo.fetch_symbol("AMD", yahoo.EPOCH, dt.date(2026, 1, 2), attempts=3)
+    assert [call["repair"] for call in calls] == [True, False]
+    assert len(rows) == 1
