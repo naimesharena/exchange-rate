@@ -10,6 +10,7 @@ on:
       - ".github/workflows/yahoo-stock-excel.yml"
       - "exchange rate/scripts/fetch_yahoo_stock_excel.py"
       - "exchange rate/scripts/fetch_yahoo_stock_history.py"
+      - "exchange rate/scripts/requirements.txt"
   workflow_dispatch:
 
 permissions:
