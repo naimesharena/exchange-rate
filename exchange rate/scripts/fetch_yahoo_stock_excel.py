@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
 
     path = write_workbook(
         tickers, history, args.out,
-        updates="On demand via .github/workflows/yahoo-stock-excel.yml")
+        updates="Daily after the US close via .github/workflows/yahoo-stock-excel.yml")
     print(f"Workbook: {path}")
     if failures:
         print(f"Yahoo fetch was partial; failed symbols: {', '.join(failures)}", file=sys.stderr)

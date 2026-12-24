@@ -1,11 +1,14 @@
 name: Yahoo Finance Excel export
 
 on:
-  # Runs when this workflow or the exporter script changes on the working branch.
-  # The commit it makes only touches the workbook, so it does not re-trigger itself.
+  # Daily refresh after the US close. 03:15 UTC Tue-Sat covers the Mon-Fri US
+  # trading days; Yahoo has nothing new on weekends or market holidays.
+  schedule:
+    - cron: "15 3 * * 2-6"
+  # Also regenerate immediately when the workflow, the exporter or its
+  # dependencies change. The commit it makes only touches the workbook, so the
+  # paths filter below keeps it from re-triggering itself.
   push:
-    branches:
-      - arena/29482e85-exchange-rate
     paths:
       - ".github/workflows/yahoo-stock-excel.yml"
       - "exchange rate/scripts/fetch_yahoo_stock_excel.py"
@@ -22,8 +25,11 @@ concurrency:
 
 jobs:
   export:
-    if: github.actor != 'github-actions[bot]'
+    # Scheduled runs must always proceed; only the bot's own push commits are
+    # skipped, which is what stops a commit-and-push loop.
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out this branch
         uses: actions/checkout@v4
@@ -83,7 +89,7 @@ jobs:
             echo "No workbook changes to commit."
             exit 0
           fi
-          git commit -m "Add Yahoo Finance stock history workbook"
+          git commit -m "Update Yahoo Finance stock history workbook"
           git push origin "HEAD:${BRANCH}"
 
       - name: Report partial or failed export

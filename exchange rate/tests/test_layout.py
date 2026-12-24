@@ -58,10 +58,16 @@ def test_rbi_workflow_commits_the_new_folder():
 
 
 def test_yahoo_workflow_runs_and_commits_separate_archive():
-    text = (WORKFLOWS / "yahoo-stock-history.yml").read_text()
-    assert "fetch_yahoo_stock_history.py" in text
-    assert "data/yahoo_stock_history.csv" in text
+    text = (WORKFLOWS / "yahoo-stock-excel.yml").read_text()
+    assert "fetch_yahoo_stock_excel.py" in text
     assert "data/yahoo-stock-history/US_Stock_History.xlsx" in text
+
+
+def test_yahoo_workflow_is_scheduled_daily_and_retired_csv_job_is_gone():
+    text = (WORKFLOWS / "yahoo-stock-excel.yml").read_text()
+    assert "schedule:" in text and "cron:" in text
+    # The CSV-based Yahoo job wrote the same workbook and never succeeded.
+    assert not (WORKFLOWS / "yahoo-stock-history.yml").exists()
 
 
 def test_nasdaq_workflow_is_not_a_prerequisite_for_yahoo():
@@ -83,11 +89,11 @@ def test_no_workflow_uses_the_old_folder_names(name):
 # --------------------------------------------------------------------------- #
 # Only feed workflows are kept: the probe/scratch helpers were removed
 # --------------------------------------------------------------------------- #
-def test_only_the_three_feeds_are_scheduled():
+def test_only_the_four_feeds_are_scheduled():
     scheduled = [p.name for p in WORKFLOWS.glob("*.yml")
                  if "cron:" in p.read_text()]
     assert sorted(scheduled) == ["rbi-reference-rate.yml", "sbi-tt-rate.yml",
-                                 "stock-history.yml", "yahoo-stock-history.yml"]
+                                 "stock-history.yml", "yahoo-stock-excel.yml"]
 
 
 def test_no_temporary_workflows_remain():
