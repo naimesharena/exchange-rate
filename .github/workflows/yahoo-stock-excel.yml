@@ -45,14 +45,34 @@ jobs:
         id: export
         continue-on-error: true
         working-directory: exchange rate
-        run: python scripts/fetch_yahoo_stock_excel.py
+        shell: bash
+        run: |
+          set +e
+          python scripts/fetch_yahoo_stock_excel.py > "${RUNNER_TEMP}/yahoo-export.log" 2>&1
+          code=$?
+          set -e
+          cat "${RUNNER_TEMP}/yahoo-export.log"
+          exit "${code}"
 
-      - name: Commit the Yahoo workbook to this branch
+      - name: Commit the Yahoo workbook (and the log on failure) to this branch
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          LOG="exchange rate/data/yahoo-stock-history/export.log"
+          if [ "${{ steps.export.outcome }}" = "failure" ]; then
+            mkdir -p "$(dirname "$LOG")"
+            cp "${RUNNER_TEMP}/yahoo-export.log" "$LOG"
+            git add -- "$LOG"
+            if git diff --cached --quiet; then
+              echo "No log changes to commit."
+              exit 0
+            fi
+            git commit -m "Record Yahoo Excel export failure log"
+            git push origin "HEAD:${BRANCH}"
+            exit 0
+          fi
           if [ ! -f "exchange rate/data/yahoo-stock-history/US_Stock_History.xlsx" ]; then
             echo "No workbook was written; nothing to commit."
             exit 0
@@ -68,5 +88,5 @@ jobs:
       - name: Report partial or failed export
         if: steps.export.outcome == 'failure'
         run: |
-          echo "Yahoo Finance export was partial or failed. Any successful tickers were written; inspect the fetch log above and rerun to retry failures." >&2
+          echo "Yahoo Finance export was partial or failed. The fetch log is committed as exchange rate/data/yahoo-stock-history/export.log." >&2
           exit 1
