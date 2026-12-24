@@ -1,6 +1,15 @@
-name: Yahoo Finance Excel export (manual)
+name: Yahoo Finance Excel export
 
 on:
+  # Runs when this workflow or the exporter script changes on the working branch.
+  # The commit it makes only touches the workbook, so it does not re-trigger itself.
+  push:
+    branches:
+      - arena/29482e85-exchange-rate
+    paths:
+      - ".github/workflows/yahoo-stock-excel.yml"
+      - "exchange rate/scripts/fetch_yahoo_stock_excel.py"
+      - "exchange rate/scripts/fetch_yahoo_stock_history.py"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +21,7 @@ concurrency:
 
 jobs:
   export:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check out this branch
