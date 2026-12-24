@@ -422,3 +422,20 @@ python scripts/fetch_yahoo_stock_history.py --days 14    # faster recent-window 
 python scripts/fetch_yahoo_stock_history.py --from 2010-01-01
 python scripts/fetch_yahoo_stock_history.py --rebuild    # workbook from Yahoo CSV, no download
 ```
+
+#### Excel-only export
+
+If you want just the workbook (no tidy CSV), `scripts/fetch_yahoo_stock_excel.py`
+downloads Yahoo history and writes `data/yahoo-stock-history/US_Stock_History.xlsx`
+directly — one sheet per ticker plus `About`, in the identical
+`Date | Close/Last | Volume | Open | High | Low` layout as the Nasdaq workbook.
+`.github/workflows/yahoo-stock-excel.yml` runs it on demand (Actions → *Yahoo
+Finance Excel export (manual)* → Run workflow) and commits the workbook to the
+branch you dispatch it on:
+
+```bash
+python scripts/fetch_yahoo_stock_excel.py                       # all 15 tickers, full history
+python scripts/fetch_yahoo_stock_excel.py --tickers AMD,MSFT    # a subset
+python scripts/fetch_yahoo_stock_excel.py --days 30             # recent window only
+python scripts/fetch_yahoo_stock_excel.py --dry-run             # fetch and report, write nothing
+```
