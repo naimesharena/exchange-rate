@@ -407,10 +407,11 @@ A separate `.github/workflows/yahoo-stock-history.yml` maintains a **parallel Ya
 | `data/yahoo_stock_history.csv` | Tidy Yahoo history, keyed by ticker and trading date |
 | `data/yahoo-stock-history/US_Stock_History.xlsx` | Separate workbook, one ticker sheet plus `About`, in the same `Date | Close/Last | Volume | Open | High | Low` layout |
 
-On its first run, `scripts/fetch_yahoo_stock_history.py` requests all daily history
-Yahoo makes available for each ticker. Scheduled runs refresh the available history
-from each ticker's earliest stored date (including corrections/split adjustments),
-then rebuild the workbook. The price columns use Yahoo's split-adjusted OHLC values;
+On its first run, `scripts/fetch_yahoo_stock_history.py` uses the `yfinance` client
+(which handles Yahoo's session/cookie flow) to request all daily history Yahoo makes
+available for each ticker. Scheduled runs refresh the available history from each
+ticker's earliest stored date (including corrections/split adjustments), then rebuild
+the workbook. The price columns use Yahoo's split-adjusted OHLC values;
 `Adj Close` is intentionally not substituted for `Close/Last`, so dividends do not
 silently change the comparison basis. Source coverage and listing dates vary by
 symbol; "all history" means all rows Yahoo returns for that symbol.

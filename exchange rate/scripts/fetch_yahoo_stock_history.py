@@ -14,6 +14,7 @@ import argparse
 import csv
 import datetime as dt
 import io
+import math
 import os
 import re
 import sys
@@ -21,8 +22,6 @@ import time
 import zipfile
 from pathlib import Path
 from typing import Any
-
-import requests
 
 # Intentionally duplicated as a standalone source adapter: Yahoo history can
 # run and build its workbook without importing or depending on the Nasdaq fetcher.
@@ -34,10 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data" / "yahoo-stock-history"
 CSV_PATH = REPO_ROOT / "data" / "yahoo_stock_history.csv"
 WORKBOOK_PATH = DATA_DIR / "US_Stock_History.xlsx"
-API_URLS = (
-    "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
-    "https://query2.finance.yahoo.com/v8/finance/chart/{symbol}",
-)
+HISTORY_PAGE_URL = "https://finance.yahoo.com/quote/{symbol}/history/"
 CSV_COLUMNS = ["ticker", "date", "close", "volume", "open", "high", "low",
                "captured_utc", "source_url"]
 EPOCH = dt.date(1970, 1, 1)
@@ -81,73 +77,59 @@ def _iso_date(text: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"expected YYYY-MM-DD, got {text!r}") from exc
 
 
-def parse_chart(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """Normalize Yahoo chart JSON into the workbook's OHLCV field names."""
-    chart = payload.get("chart") or {}
-    if chart.get("error"):
-        err = chart["error"]
-        raise ValueError(f"Yahoo chart error: {err.get('code')}: {err.get('description')}")
-    results = chart.get("result") or []
-    if not results:
-        return []
-    result = results[0]
-    timestamps = result.get("timestamp") or []
-    quote_data = ((result.get("indicators") or {}).get("quote") or [{}])[0]
-    output: list[dict[str, Any]] = []
-    fields = {name: quote_data.get(name) or []
-              for name in ("open", "high", "low", "close", "volume")}
-    for index, stamp in enumerate(timestamps):
-        day = dt.datetime.fromtimestamp(int(stamp), tz=dt.timezone.utc).date()
-        close = fields["close"][index] if index < len(fields["close"]) else None
-        if close is None or float(close) <= 0:
-            continue
-        row: dict[str, Any] = {"date": day, "close": float(close)}
-        for field in ("open", "high", "low"):
-            value = fields[field][index] if index < len(fields[field]) else None
-            row[field] = float(value) if value is not None else None
-        volume = fields["volume"][index] if index < len(fields["volume"]) else None
-        row["volume"] = int(volume) if volume is not None else None
-        output.append(row)
-    output.sort(key=lambda row: row["date"])
-    return output
+def _finite_number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
-def _session() -> requests.Session:
-    session = requests.Session()
-    session.headers.update({
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-        "Accept": "application/json,text/plain,*/*",
-    })
-    return session
+def fetch_symbol(symbol: str, start: dt.date, end: dt.date,
+                 *, attempts: int = 3) -> tuple[list[dict[str, Any]], str]:
+    """Fetch one symbol via yfinance, which manages Yahoo's cookie/crumb flow."""
+    import yfinance as yf
 
-
-def fetch_symbol(session: requests.Session, symbol: str, start: dt.date,
-                 end: dt.date, *, attempts: int = 3) -> tuple[list[dict[str, Any]], str]:
-    """Fetch [start, end] for one ticker, trying both Yahoo chart hosts."""
-    # Yahoo's period2 is exclusive; add one day so an end-date quote is included.
-    period1 = int(dt.datetime.combine(start, dt.time(), dt.timezone.utc).timestamp())
-    period2 = int(dt.datetime.combine(end + dt.timedelta(days=1), dt.time(),
-                                      dt.timezone.utc).timestamp())
+    url = HISTORY_PAGE_URL.format(symbol=symbol)
     errors: list[str] = []
-    for base_url in API_URLS:
-        url = base_url.format(symbol=symbol)
-        for attempt in range(1, attempts + 1):
-            try:
-                response = session.get(url, params={
-                    "period1": period1,
-                    "period2": period2,
-                    "interval": "1d",
-                    "events": "div,splits",
-                    "includeAdjustedClose": "true",
-                }, timeout=45)
-                response.raise_for_status()
-                rows = parse_chart(response.json())
-                return [row for row in rows if start <= row["date"] <= end], url
-            except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
-                errors.append(f"{url}: {type(exc).__name__}: {exc}")
-                if attempt < attempts:
-                    time.sleep(attempt * 2)
+    for attempt in range(1, attempts + 1):
+        try:
+            ticker = yf.Ticker(symbol)
+            options = {"interval": "1d", "auto_adjust": False, "actions": False,
+                       "repair": True, "raise_errors": True, "timeout": 45}
+            if start == EPOCH:
+                frame = ticker.history(period="max", **options)
+            else:
+                # yfinance's end argument is exclusive.
+                frame = ticker.history(start=start.isoformat(),
+                                       end=(end + dt.timedelta(days=1)).isoformat(),
+                                       **options)
+            if frame is None or frame.empty:
+                raise RuntimeError("Yahoo returned an empty daily history table")
+            rows: list[dict[str, Any]] = []
+            for stamp, values in frame.iterrows():
+                day = stamp.date() if hasattr(stamp, "date") else dt.date.fromisoformat(str(stamp)[:10])
+                if not start <= day <= end:
+                    continue
+                close = _finite_number(values.get("Close"))
+                if close is None or close <= 0:
+                    continue
+                volume = _finite_number(values.get("Volume"))
+                rows.append({
+                    "date": day, "close": close,
+                    "open": _finite_number(values.get("Open")),
+                    "high": _finite_number(values.get("High")),
+                    "low": _finite_number(values.get("Low")),
+                    "volume": int(volume) if volume is not None else None,
+                })
+            if not rows:
+                raise RuntimeError("Yahoo history had no valid OHLC rows in the requested date range")
+            rows.sort(key=lambda row: row["date"])
+            return rows, url
+        except Exception as exc:  # yfinance surfaces several HTTP/client exception types
+            errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
+            if attempt < attempts:
+                time.sleep(attempt * 2)
     raise RuntimeError("; ".join(errors))
 
 
@@ -167,7 +149,7 @@ def update_csv(updates: dict[str, list[dict[str, Any]]], *,
     changed = 0
     source_urls = source_urls or {}
     for symbol, rows in updates.items():
-        source_url = source_urls.get(symbol, API_URLS[0].format(symbol=symbol))
+        source_url = source_urls.get(symbol, HISTORY_PAGE_URL.format(symbol=symbol))
         for row in rows:
             day = row["date"].isoformat()
             key = (symbol, day)
@@ -291,7 +273,6 @@ def main(argv: list[str] | None = None) -> int:
                     date = dt.date.fromisoformat(row["date"])
                     ticker = row["ticker"]
                     stored_starts[ticker] = min(stored_starts.get(ticker, date), date)
-    session = _session()
     updates: dict[str, list[dict[str, Any]]] = {}
     source_urls: dict[str, str] = {}
     failures: list[str] = []
@@ -301,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
                                    else stored_starts.get(symbol, EPOCH)))
         print(f"Yahoo Finance {symbol}: {start} .. {today}")
         try:
-            rows, url = fetch_symbol(session, symbol, start, today)
+            rows, url = fetch_symbol(symbol, start, today)
             updates[symbol] = rows
             source_urls[symbol] = url
             print(f"  {symbol}: {len(rows)} rows ({url})")
